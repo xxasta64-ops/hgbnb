@@ -12,23 +12,31 @@ jobs:
       - name: Unzip project archive
         run: |
           if [ -f "3AMOO-SENSI-iOS16-Project.zip" ]; then
+            rm -rf extracted
             unzip -o 3AMOO-SENSI-iOS16-Project.zip -d extracted
             if [ -d "extracted/3AMOO-SENSI" ]; then
               cp -R extracted/3AMOO-SENSI/. .
             else
               cp -R extracted/. .
             fi
+            rm -rf extracted
           fi
 
       - name: Build (no code signing)
         run: |
           xcodebuild -project 3AMOO-SENSI.xcodeproj -scheme 3AMOO-SENSI \
-            -configuration Release -sdk iphoneos -derivedDataPath build \
-            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            -configuration Release -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGN_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            PROVISIONING_PROFILE_SPECIFIER="" \
             build
 
       - name: Package IPA
         run: |
+          rm -rf Payload 3AMOO-SENSI-unsigned.ipa
           mkdir -p Payload
           cp -R build/Build/Products/Release-iphoneos/3AMOO-SENSI.app Payload/
           zip -qry 3AMOO-SENSI-unsigned.ipa Payload
