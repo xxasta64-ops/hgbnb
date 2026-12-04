@@ -5,19 +5,19 @@ on:
     branches: [main]
 jobs:
   build:
-    runs-on: macos-14
+    runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
 
       - name: Unzip project archive
         run: |
-          # غيّر اسم الملف حسب اسم الأرشيف المرفوع في المستودع
-          unzip -o 3AMOO-SENSI-iOS16-Project.zip -d extracted
-          # نقل محتوى مجلد 3AMOO-SENSI إلى جذر المستودع إذا كان بداخله
-          if [ -d "extracted/3AMOO-SENSI" ]; then
-            cp -R extracted/3AMOO-SENSI/. .
-          else
-            cp -R extracted/. .
+          if [ -f "3AMOO-SENSI-iOS16-Project.zip" ]; then
+            unzip -o 3AMOO-SENSI-iOS16-Project.zip -d extracted
+            if [ -d "extracted/3AMOO-SENSI" ]; then
+              cp -R extracted/3AMOO-SENSI/. .
+            else
+              cp -R extracted/. .
+            fi
           fi
 
       - name: Build (no code signing)
