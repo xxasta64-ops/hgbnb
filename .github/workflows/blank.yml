@@ -1,48 +1,50 @@
-name: Build unsigned IPA (for ESign)
+name: Build unsigned IPA (unzip + build)
+
 on:
   workflow_dispatch:
   push:
     branches: [main]
+
 jobs:
   build:
-    runs-on: macos-latest
+    runs-on: macos-14
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout
+        uses: actions/checkout@v4
 
-      - name: Unzip project archive
+      - name: Unzip project
         run: |
-          if [ -f "3AMOO-SENSI-iOS16-Project.zip" ]; then
-            rm -rf extracted
-            unzip -o 3AMOO-SENSI-iOS16-Project.zip -d extracted
-            if [ -d "extracted/3AMOO-SENSI" ]; then
-              cp -R extracted/3AMOO-SENSI/. .
-            else
-              cp -R extracted/. .
-            fi
-            rm -rf extracted
-          fi
+          ZIP=$(ls *.zip | head -n 1)
+          echo "Found: $ZIP"
+          unzip -q -o "$ZIP" -d extracted
+          ls extracted
+
+      - name: Select Xcode
+        run: sudo xcode-select -s /Applications/Xcode_15.4.app
 
       - name: Build (no code signing)
+        working-directory: extracted/3AMOO-SENSI
         run: |
-          xcodebuild -project 3AMOO-SENSI.xcodeproj -scheme 3AMOO-SENSI \
-            -configuration Release -sdk iphoneos \
-            -destination 'generic/platform=iOS' \
+          xcodebuild \
+            -project 3AMOO-SENSI.xcodeproj \
+            -scheme 3AMOO-SENSI \
+            -configuration Release \
+            -sdk iphoneos \
             -derivedDataPath build \
-            CODE_SIGN_ALLOWED=NO \
+            CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY="" \
-            CODE_SIGN_ENTITLEMENTS="" \
-            PROVISIONING_PROFILE_SPECIFIER="" \
             build
 
       - name: Package IPA
+        working-directory: extracted/3AMOO-SENSI
         run: |
-          rm -rf Payload 3AMOO-SENSI-unsigned.ipa
           mkdir -p Payload
           cp -R build/Build/Products/Release-iphoneos/3AMOO-SENSI.app Payload/
           zip -qry 3AMOO-SENSI-unsigned.ipa Payload
 
-      - uses: actions/upload-artifact@v4
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
         with:
           name: 3AMOO-SENSI-unsigned-ipa
-          path: 3AMOO-SENSI-unsigned.ipa
+          path: extracted/3AMOO-SENSI/3AMOO-SENSI-unsigned.ipa
