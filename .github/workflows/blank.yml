@@ -1,0 +1,39 @@
+name: Build unsigned IPA (for ESign)
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+jobs:
+  build:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Unzip project archive
+        run: |
+          # غيّر اسم الملف حسب اسم الأرشيف المرفوع في المستودع
+          unzip -o 3AMOO-SENSI-iOS16-Project.zip -d extracted
+          # نقل محتوى مجلد 3AMOO-SENSI إلى جذر المستودع إذا كان بداخله
+          if [ -d "extracted/3AMOO-SENSI" ]; then
+            cp -R extracted/3AMOO-SENSI/. .
+          else
+            cp -R extracted/. .
+          fi
+
+      - name: Build (no code signing)
+        run: |
+          xcodebuild -project 3AMOO-SENSI.xcodeproj -scheme 3AMOO-SENSI \
+            -configuration Release -sdk iphoneos -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            build
+
+      - name: Package IPA
+        run: |
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/3AMOO-SENSI.app Payload/
+          zip -qry 3AMOO-SENSI-unsigned.ipa Payload
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: 3AMOO-SENSI-unsigned-ipa
+          path: 3AMOO-SENSI-unsigned.ipa
