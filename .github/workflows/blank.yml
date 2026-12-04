@@ -22,16 +22,25 @@ jobs:
       - name: Build (no code signing)
         working-directory: extracted/3AMOO-SENSI
         run: |
+          set -o pipefail
           xcodebuild \
             -project 3AMOO-SENSI.xcodeproj \
             -scheme 3AMOO-SENSI \
             -configuration Release \
             -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
             -derivedDataPath build \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY="" \
-            build
+            build 2>&1 | tee build.log
+
+      - name: Show errors only
+        if: failure()
+        working-directory: extracted/3AMOO-SENSI
+        run: |
+          echo "=========== ERRORS ==========="
+          grep -E "error:|\*\* BUILD FAILED" build.log | sort -u | head -40
 
       - name: Package IPA
         working-directory: extracted/3AMOO-SENSI
